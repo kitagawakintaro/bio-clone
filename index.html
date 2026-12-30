@@ -2381,6 +2381,7 @@ body{padding-bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom
     viewerBody.querySelectorAll(".rv, [data-seq]").forEach(function (el) { io.observe(el); });
   }
   function openViewer(idx, btn) {
+    if (!SCENES[idx]) return;
     if (btn) lastBtn = btn;
     clearSeq();
     viewerTitle.innerHTML = SCENES[idx].title;
@@ -2400,7 +2401,7 @@ body{padding-bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom
     document.body.style.overflow = "";
     if (lastBtn) lastBtn.focus();
   }
-  document.querySelectorAll(".see-btn").forEach(function (btn) {
+  document.querySelectorAll(".see-btn[data-view]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       openViewer(Number(btn.getAttribute("data-view")), btn);
     });
