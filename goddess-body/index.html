@@ -151,7 +151,7 @@ p{margin:10px 0}
 }
 .meal-btn.on{background:var(--green);border-color:var(--green);color:var(--on-accent)}
 .btn-row3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
-.btn-row3 .big-btn{min-height:70px;font-size:21px;padding:12px 6px}
+.btn-row3 .big-btn{min-height:70px;font-size:21px;padding:12px 6px;white-space:nowrap;flex-wrap:nowrap;gap:4px}
 input[type=file]{display:none}
 input[type=text],input[type=number],input[type=search],input[type=date],textarea{
   width:100%;min-width:0;font-size:20px;padding:14px 16px;border:2px solid var(--line);
@@ -377,25 +377,25 @@ footer{text-align:center;color:var(--sub);font-size:16px;padding:28px 16px 10px;
       <p class="headline-meta" id="headlineMeta">0 kcal・0品</p>
       <div class="combo" id="headlineCombo">✦ COMBO！ ✦</div>
       <div id="scoreBars"></div>
-      <div class="advice" id="adviceBox">撮影・写真・手入力のどれかで判定してください。</div>
+      <div class="advice" id="adviceBox">撮影・写真・入力のどれかで判定してください。</div>
     </div>
 
     <div class="card" id="mealCard">
       <div class="step"><span class="num">1</span><h2>一食または一品判定</h2></div>
-      <p class="hint">いつの食事かを選んで、撮影・写真・手入力のどれかで判定してください。品が出るたびに追加できます（20品まで）。</p>
+      <p class="hint">いつの食事かを選んで、撮影・写真・入力のどれかで判定してください。品が出るたびに追加できます（20品まで）。</p>
       <div class="meals" id="mealBtns" aria-label="いつの食事か"></div>
 
       <div class="btn-row3">
         <label class="big-btn orange" id="captureLabel" for="captureInput">📷 撮影</label>
         <label class="big-btn pink" id="photoLabel" for="photoInput">🖼 写真</label>
-        <button class="big-btn ghost" type="button" id="manualBtn">✏️ 手入力</button>
+        <button class="big-btn ghost" type="button" id="manualBtn">✏️ 入力</button>
       </div>
       <input type="file" id="captureInput" accept="image/*,.heic,.heif" capture="environment" hidden aria-hidden="true" tabindex="-1">
       <input type="file" id="photoInput" accept="image/*,.heic,.heif" hidden aria-hidden="true" tabindex="-1">
 
-      <div class="status" id="photoStatus" role="status">まだ判定していません。撮影・写真・手入力から始めてください。</div>
+      <div class="status" id="photoStatus" role="status">まだ判定していません。撮影・写真・入力から始めてください。</div>
       <div class="btn-row" id="manualContinueRow" hidden>
-        <button class="big-btn" type="button" id="manualContinueBtn">手入力で続ける</button>
+        <button class="big-btn" type="button" id="manualContinueBtn">入力で続ける</button>
       </div>
 
       <div id="itemsList"></div>
@@ -551,10 +551,10 @@ footer{text-align:center;color:var(--sub);font-size:16px;padding:28px 16px 10px;
       <h3 style="font-size:22px;margin-top:20px">判定のしかた</h3>
       <ol class="manual">
         <li>ホームで<b>いつの食事か</b>（朝・昼・夕・間食）を選びます。</li>
-        <li><b>撮影</b>（その場で撮る）・<b>写真</b>（保存済みの写真を選ぶ）・<b>手入力</b>（ボタンで押す）のどれかで判定します。</li>
-        <li>食事でない写真や、判定に接続できない時は、その旨を表示します。その時は手入力で続けてください。</li>
+        <li><b>撮影</b>（その場で撮る）・<b>写真</b>（保存済みの写真を選ぶ）・<b>入力</b>（ボタンで押す）のどれかで判定します。</li>
+        <li>食事でない写真や、判定に接続できない時は、その旨を表示します。その時は入力で続けてください。</li>
         <li>判定結果は<b>ボタンで直せます</b>。料理名・カロリー・5項目の点数を直してください。</li>
-        <li>品数が多い時は、撮影・写真・手入力を繰り返します（1回最大20品）。</li>
+        <li>品数が多い時は、撮影・写真・入力を繰り返します（1回最大20品）。</li>
         <li>食べ終わったら「<b>記録する（食事終了）</b>」を押します。食事の記録は1日10回までです。</li>
       </ol>
 
@@ -1021,7 +1021,7 @@ function currentMealData(){
   return {items:[], aggregate:aggregate([]), latest:null, source:"none"};
 }
 function adviceFor(data){
-  if (!data.items.length) return "撮影・写真・手入力のどれかで判定してください。";
+  if (!data.items.length) return "撮影・写真・入力のどれかで判定してください。";
   if (data.latest && data.latest.advice) return data.latest.advice;
   if (data.latest && data.latest.comment) return data.latest.comment;
   var a = data.aggregate;
@@ -1089,7 +1089,7 @@ function renderMealButtons(){
 function renderItems(){
   var wrap = $("itemsList");
   if (!draft.items.length) {
-    wrap.innerHTML = '<p class="empty">まだ料理がありません。<br>撮影・写真・手入力で追加してください。</p>';
+    wrap.innerHTML = '<p class="empty">まだ料理がありません。<br>撮影・写真・入力で追加してください。</p>';
     return;
   }
   wrap.innerHTML = draft.items.map(function(item,index){
@@ -1148,7 +1148,7 @@ function addManualItem(scroll){
   renderItems();
   renderOverall();
   $("manualContinueRow").hidden = true;
-  setPhotoStatus("手入力の品を追加しました。料理名・カロリー・5項目を押して入れてください。", "ok");
+  setPhotoStatus("入力の品を追加しました。料理名・カロリー・5項目を押して入れてください。", "ok");
   if (scroll !== false) {
     var items = document.querySelectorAll(".item");
     var last = items[items.length - 1];
@@ -1223,7 +1223,7 @@ async function handlePhoto(input){
     return;
   }
   if (file.size > 12 * 1024 * 1024) {
-    setPhotoStatus("写真判定に失敗しました。写真が大きすぎます。手入力で続けられます。", "err");
+    setPhotoStatus("写真判定に失敗しました。写真が大きすぎます。入力で続けられます。", "err");
     $("manualContinueRow").hidden = false;
     return;
   }
@@ -1268,7 +1268,7 @@ async function handlePhoto(input){
     }
     if (!data.judged) throw new Error("判定結果を受け取れませんでした。");
     if (data.judged.isFood === false) {
-      setPhotoStatus("食事の写真として判定できませんでした。食事が写った写真を選ぶか、手入力で続けてください。", "err");
+      setPhotoStatus("食事の写真として判定できませんでした。食事が写った写真を選ぶか、入力で続けてください。", "err");
       $("manualContinueRow").hidden = false;
       return;
     }
@@ -1285,7 +1285,7 @@ async function handlePhoto(input){
     var message = error && error.name === "AbortError"
       ? "判定が時間内に終わりませんでした。"
       : (error && error.message ? error.message : "判定先に接続できませんでした。");
-    setPhotoStatus("写真判定に失敗しました。" + message + " 手入力で続けられます。", "err");
+    setPhotoStatus("写真判定に失敗しました。" + message + " 入力で続けられます。", "err");
     $("manualContinueRow").hidden = false;
   } finally {
     setJudging(false);
@@ -1293,7 +1293,7 @@ async function handlePhoto(input){
 }
 function recordMeal(){
   if (!draft.items.length) {
-    flash("recordMsg", "撮影・写真・手入力で料理を追加してから記録してください。", true);
+    flash("recordMsg", "撮影・写真・入力で料理を追加してから記録してください。", true);
     return;
   }
   var date = draft.date || todayKey();
@@ -1329,7 +1329,7 @@ function recordMeal(){
   renderItems();
   renderOverall();
   renderScore();
-  setPhotoStatus("記録しました。次の食事も撮影・写真・手入力から始められます。", "ok");
+  setPhotoStatus("記録しました。次の食事も撮影・写真・入力から始められます。", "ok");
   flash("recordMsg",
     record.meal + "を記録しました（" + agg.total + "点・" + rankLabel(agg.total) + "）。おつかれさまでした！"
     + (saved ? "" : " ただし端末への保存に失敗しました。"),
@@ -1741,7 +1741,7 @@ $("cancelDraftBtn").addEventListener("click", function(){
   $("mealMemo").value = "";
   renderItems();
   renderOverall();
-  setPhotoStatus("記録中の内容を消しました。撮影・写真・手入力から始められます。");
+  setPhotoStatus("記録中の内容を消しました。撮影・写真・入力から始められます。");
   flash("recordMsg", "記録中の内容を消しました。");
 });
 
