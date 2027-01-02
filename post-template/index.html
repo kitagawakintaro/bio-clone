@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BIOclone 投稿テンプレート</title>
+<style>
+:root{--black:#050505;--panel:#111;--yellow:#ffd400;--white:#fff8d6;--muted:#cfc7a3;--line:#3a3400}
+*{box-sizing:border-box}body{margin:0;background:var(--black);color:var(--white);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+header{padding:20px;background:var(--yellow);color:#000}h1{margin:0;font-size:28px;letter-spacing:.02em}.sub{font-weight:700;margin-top:4px}
+main{max-width:980px;margin:auto;padding:16px}.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+button{border:2px solid var(--yellow);background:#000;color:var(--yellow);border-radius:12px;padding:12px;font-weight:800;font-size:16px}
+button.active,button.primary{background:var(--yellow);color:#000}button.danger{border-color:#ff5a5a;color:#ff8a8a}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+label{display:block;font-weight:800;margin:14px 0 6px;color:var(--yellow)}
+input,textarea,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#000;color:var(--white);font-size:16px}
+textarea{min-height:220px;line-height:1.6}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.checks{display:flex;flex-wrap:wrap;gap:10px}
+.check{border:1px solid var(--line);border-radius:999px;padding:8px 12px}.check input{width:auto}
+.note{color:var(--muted);line-height:1.6}.status{font-weight:800;color:var(--yellow)}
+.list{display:grid;gap:10px}.item{border:1px solid var(--line);border-radius:12px;padding:12px;background:#000}
+.item b{color:var(--yellow)}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+@media(max-width:640px){.tabs{grid-template-columns:1fr 1fr}.row,.actions{grid-template-columns:1fr}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<header><h1>BIOclone 投稿テンプレート</h1><div class="sub">黒と黄色。入力したら自動保存。渡すボタンでBIOcloneへ指示。</div></header>
+<main>
+<div class="tabs" id="tabs"></div>
+<section class="card">
+<div class="status" id="saveStatus">自動保存待機中</div>
+<label>件名</label><input id="title" placeholder="例：ぬか床の投稿">
+<label>本文・指示</label><textarea id="body" placeholder="長い文章でも、打つたびに自動保存されます。"></textarea>
+<div class="row"><div><label>リンク</label><input id="link" placeholder="https://"></div>
+<div><label>リンクの置き場所</label><select id="linkPlace"><option>最初のコメント</option><option>返信</option><option>プロフィール</option><option>本文</option><option>置かない</option></select></div></div>
+<label>投稿先SNS</label><div class="checks" id="sns"></div>
+<div class="row"><div><label>使うツール</label><select id="tool"></select></div>
+<div><label>状態</label><select id="state"><option>案</option><option>渡し済み</option><option>完了</option></select></div></div>
+<p class="note" id="toolNote"></p>
+<label>写真・動画の置き場所（Googleドライブのリンク）</label><input id="media" placeholder="Googleドライブ共有リンク">
+<div class="row"><div><label>声の高さ</label><input id="pitch" placeholder="例：高め"></div>
+<div><label>声の速さ・感情</label><input id="voiceStyle" placeholder="例：焦って早め、独り言は小さく"></div></div>
+<label>Google保存先（Apps ScriptのURL）</label><input id="endpoint" placeholder="https://script.google.com/macros/s/.../exec">
+<p class="note">未設定の間は、この端末内に自動保存されます。設定するとGoogleスプレッドシートへ自動保存し、渡すボタンでBIOcloneへ指示を送ります。</p>
+<div class="actions"><button id="newBtn">新しい案</button><button class="primary" id="handBtn">渡す</button></div>
+</section>
+<section class="card"><h2>案リスト</h2><div class="list" id="list"></div>
+<div class="actions"><button class="danger" id="deleteDone">完了分を選んで削除</button><button id="exportBtn">指示文をコピー</button></div></section>
+</main>
+<script>
+const menus={
+ post:{label:"SNS投稿",tools:[["BIOclone投稿","無料・自前実行","投稿先SNSの連携が要る。リンクは最初のコメント等へ分ける。枠は各SNSの制限次第。"],["手動投稿","無料","自分で投稿する。枠なし。"]]},
+ image:{label:"画像編集",tools:[["BIOclone画像編集","有料枠を使う場合あり","生成枠と費用を確認してから実行。"],["Canva","無料／有料プランあり","素材と書き出し条件はプラン次第。"]]},
+ video:{label:"動画編集",tools:[["BIOclone動画編集","有料枠を使う場合あり","生成秒数と費用を確認してから実行。"],["Flow","無料枠あり","残りクレジットを確認。8秒単位など制約あり。"],["CapCut","無料／有料プランあり","端末容量に注意。"]]},
+ voice:{label:"音声生成",tools:[["Irodori-TTS","無料・自前実行","声の質と感情はモデル次第。生成に時間がかかる。"],["Lacuna","無料枠あり／商用とダウンロードは有料","月約2,400文字分の無料枠。"]]}
+};
+const snsNames=["Instagram","Facebook","Threads","TikTok","YouTube","note"];
+let menu="post",currentId=localStorage.getItem("bio-current")||crypto.randomUUID();
+let drafts=JSON.parse(localStorage.getItem("bio-drafts")||"[]");
+const $=id=>document.getElementById(id);
+function saveLocal(){localStorage.setItem("bio-drafts",JSON.stringify(drafts));localStorage.setItem("bio-current",currentId);localStorage.setItem("bio-endpoint",$("endpoint").value)}
+function collect(){return{id:currentId,menu,title:$("title").value,body:$("body").value,link:$("link").value,linkPlace:$("linkPlace").value,sns:[...document.querySelectorAll("#sns input:checked")].map(x=>x.value),tool:$("tool").value,state:$("state").value,media:$("media").value,pitch:$("pitch").value,voiceStyle:$("voiceStyle").value,updatedAt:new Date().toISOString()}}
+function apply(d){if(!d)return;menu=d.menu||"post";currentId=d.id;renderTabs();renderTools();$("title").value=d.title||"";$("body").value=d.body||"";$("link").value=d.link||"";$("linkPlace").value=d.linkPlace||"最初のコメント";$("state").value=d.state||"案";$("media").value=d.media||"";$("pitch").value=d.pitch||"";$("voiceStyle").value=d.voiceStyle||"";document.querySelectorAll("#sns input").forEach(x=>x.checked=(d.sns||[]).includes(x.value));if(d.tool)$("tool").value=d.tool;toolNote();renderList()}
+let timer;
+async function autosave(){const d=collect();const i=drafts.findIndex(x=>x.id===d.id);if(i>=0)drafts[i]=d;else drafts.unshift(d);saveLocal();renderList();$("saveStatus").textContent="端末内に自動保存済み "+new Date().toLocaleTimeString();
+ const ep=$("endpoint").value.trim();if(!ep)return;try{await fetch(ep,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({action:"save",draft:d})});$("saveStatus").textContent="Googleへ自動保存送信済み "+new Date().toLocaleTimeString()}catch(e){$("saveStatus").textContent="Google保存に失敗。端末内には保存済み"}}
+function queue(){clearTimeout(timer);timer=setTimeout(autosave,400)}
+function renderTabs(){$("tabs").innerHTML=Object.entries(menus).map(([k,v])=>`<button data-menu="${k}" class="${k===menu?"active":""}">${v.label}</button>`).join("");document.querySelectorAll("[data-menu]").forEach(b=>b.onclick=()=>{menu=b.dataset.menu;renderTabs();renderTools();queue()})}
+function renderTools(){$("tool").innerHTML=menus[menu].tools.map(t=>`<option>${t[0]}</option>`).join("");toolNote()}
+function toolNote(){const t=menus[menu].tools.find(x=>x[0]===$("tool").value)||menus[menu].tools[0];$("toolNote").textContent=t?`${t[0]}：${t[1]}。${t[2]}`:""}
+function renderList(){$("list").innerHTML=drafts.length?drafts.map(d=>`<div class="item"><label style="margin:0"><input type="checkbox" class="del" value="${d.id}" style="width:auto"> <b>${escapeHtml(d.title||"無題")}</b></label><div class="note">${menus[d.menu]?.label||d.menu}／${escapeHtml(d.state||"案")}／${escapeHtml(d.tool||"")}／${new Date(d.updatedAt).toLocaleString()}</div><button data-open="${d.id}">開く</button></div>`).join(""):'<p class="note">まだ案はありません。</p>';
+ document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>apply(drafts.find(x=>x.id===b.dataset.open)))}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function instruction(){const d=collect();return `BIOcloneへ指示\n種類：${menus[d.menu].label}\n件名：${d.title}\n本文・指示：\n${d.body}\nリンク：${d.link}\nリンクの置き場所：${d.linkPlace}\n投稿先：${d.sns.join("、")}\n使うツール：${d.tool}\n写真・動画：${d.media}\n声の高さ：${d.pitch}\n声の速さ・感情：${d.voiceStyle}`}
+$("sns").innerHTML=snsNames.map(s=>`<label class="check"><input type="checkbox" value="${s}"> ${s}</label>`).join("");
+$("endpoint").value=localStorage.getItem("bio-endpoint")||"";
+renderTabs();renderTools();apply(drafts.find(x=>x.id===currentId)||drafts[0]);renderList();
+document.querySelectorAll("input,textarea,select").forEach(el=>el.addEventListener("input",()=>{toolNote();queue()}));
+$("newBtn").onclick=()=>{currentId=crypto.randomUUID();apply({id:currentId,menu,title:"",body:"",sns:[],state:"案"});queue()};
+$("handBtn").onclick=async()=>{await autosave();const ep=$("endpoint").value.trim();if(!confirm(instruction()+"\n\nこの内容で渡しますか？"))return;
+ if(ep){await fetch(ep,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({action:"hand",draft:collect(),instruction:instruction()})});$("state").value="渡し済み";await autosave();alert("BIOcloneへ渡しました。")}
+ else{await navigator.clipboard.writeText(instruction());alert("Google保存先が未設定のため、指示文をコピーしました。")}};
+$("deleteDone").onclick=async()=>{const ids=[...document.querySelectorAll(".del:checked")].map(x=>x.value);if(!ids.length)return alert("削除する案を選んでください。");if(!confirm(ids.length+"件を削除しますか？"))return;drafts=drafts.filter(d=>!ids.includes(d.id));saveLocal();renderList();
+ const ep=$("endpoint").value.trim();if(ep)await fetch(ep,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({action:"delete",ids})})};
+$("exportBtn").onclick=async()=>{await navigator.clipboard.writeText(instruction());alert("指示文をコピーしました。")};
+window.addEventListener("beforeunload",()=>{const d=collect();const i=drafts.findIndex(x=>x.id===d.id);if(i>=0)drafts[i]=d;else drafts.unshift(d);saveLocal()});
+</script>
+</body>
+</html>
